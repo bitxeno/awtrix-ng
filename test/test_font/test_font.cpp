@@ -16,7 +16,7 @@ const FontId kIds[] = {FontId::Small, FontId::Large};
 
 std::size_t glyphTableSize(const GfxFont& f) {
   std::size_t highest = static_cast<std::size_t>(f.last - f.first);
-  for (uint8_t r = 0; r < f.rangeCount; ++r) {
+  for (uint16_t r = 0; r < f.rangeCount; ++r) {
     const FontRange& range = f.ranges[r];
     for (uint32_t cp = range.first; cp <= range.last; ++cp) {
       const uint16_t slot = range.index[cp - range.first];
@@ -29,7 +29,7 @@ std::size_t glyphTableSize(const GfxFont& f) {
 std::vector<uint32_t> coveredCodepoints(const GfxFont& f) {
   std::vector<uint32_t> out;
   for (uint32_t cp = f.first; cp <= f.last; ++cp) out.push_back(cp);
-  for (uint8_t r = 0; r < f.rangeCount; ++r) {
+  for (uint16_t r = 0; r < f.rangeCount; ++r) {
     const FontRange& range = f.ranges[r];
     for (uint32_t cp = range.first; cp <= range.last; ++cp)
       if (range.index[cp - range.first]) out.push_back(cp);
@@ -42,7 +42,7 @@ void test_ranges_are_ordered_and_disjoint() {
     const GfxFont& f = awtrixFont(id);
     TEST_ASSERT_TRUE(f.rangeCount > 0);
     uint32_t previousEnd = f.last;
-    for (uint8_t r = 0; r < f.rangeCount; ++r) {
+    for (uint16_t r = 0; r < f.rangeCount; ++r) {
       const FontRange& range = f.ranges[r];
       TEST_ASSERT_TRUE_MESSAGE(range.first <= range.last, "range is inverted");
       TEST_ASSERT_TRUE_MESSAGE(range.first > previousEnd, "ranges overlap or are unsorted");
@@ -56,7 +56,7 @@ void test_every_index_entry_resolves() {
   for (FontId id : kIds) {
     const GfxFont& f = awtrixFont(id);
     const std::size_t glyphs = glyphTableSize(f);
-    for (uint8_t r = 0; r < f.rangeCount; ++r) {
+    for (uint16_t r = 0; r < f.rangeCount; ++r) {
       const FontRange& range = f.ranges[r];
       for (uint32_t cp = range.first; cp <= range.last; ++cp) {
         const uint16_t slot = range.index[cp - range.first];
@@ -163,7 +163,9 @@ void test_width_counts_glyphs_not_bytes() {
 void test_the_two_fonts_are_different() {
   const GfxFont& small = awtrixFont(FontId::Small);
   const GfxFont& large = awtrixFont(FontId::Large);
-  TEST_ASSERT_TRUE(large.yAdvance > small.yAdvance);
+  // Both fonts carry the same 8-row CJK cells, so the line advance agrees;
+  // the glyph heights still tell them apart.
+  TEST_ASSERT_TRUE(large.yAdvance >= small.yAdvance);
   TEST_ASSERT_TRUE(text::glyphFor(large, 'A')->height > text::glyphFor(small, 'A')->height);
 }
 

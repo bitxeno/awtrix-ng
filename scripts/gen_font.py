@@ -33,6 +33,16 @@ FONTS = [
     ("Large", "MatrixChunky8.bdf", None, 6),
 ]
 
+# Eight-row CJK cells generated from the SimSun 8 ppem strike by gen_cjk.py.
+# Every panel font carries them so the two fonts keep identical coverage.
+CJK_SOURCE = "simsun8.bdf"
+CJK_FIRST, CJK_LAST = 0x3000, 0x9FFF
+CJK_GAP = 8
+
+# The common fullwidth punctuation (！？，。；：（）～…) lives in their own
+# Unicode block. It also ships from simsun8.bdf so both fonts cover it.
+FULLWIDTH_FIRST, FULLWIDTH_LAST = 0xFF01, 0xFF5E
+
 DENSE_FIRST, DENSE_LAST = 0x20, 0x7E
 
 BASE_EXCLUDE = {
@@ -54,6 +64,8 @@ COVERAGE = [
     ("Cyrillic", 0x0400, 0x04FF),
     ("Punctuation", 0x2010, 0x2027),
     ("Currency", 0x20AC, 0x20AC),
+    ("CJK", CJK_FIRST, CJK_LAST),
+    ("Fullwidth", FULLWIDTH_FIRST, FULLWIDTH_LAST),
 ]
 
 
@@ -208,6 +220,32 @@ def narrow(glyphs, lo, hi):
     return (have[0], have[-1]) if have else None
 
 
+def cjk_runs(glyphs, lo=CJK_FIRST, hi=CJK_LAST):
+    """Splits a sparse block into dense runs of covered code points.
+
+    The 2000 hanzi sit sparsely across 0x3000..0x9FFF. A single index array
+    over the whole block would cost ~40 KB per font; a run per maximal dense
+    cluster keeps the same coverage for a few KB, at the price of more FontRange
+    entries. CJK_GAP tolerates short holes inside a run so the runs stay few
+    enough to fit the range table. The fullwidth punctuation block is just as
+    sparse, so it uses the same splitter.
+    """
+    cps = sorted(cp for cp in glyphs if lo <= cp <= hi)
+    runs = []
+    start = prev = None
+    for cp in cps:
+        if start is None:
+            start = prev = cp
+        elif cp - prev <= CJK_GAP + 1:
+            prev = cp
+        else:
+            runs.append((start, prev))
+            start = prev = cp
+    if start is not None:
+        runs.append((start, prev))
+    return runs
+
+
 def build_font(glyphs, packer):
     """Lays one font out: a dense span, then an index array per sparse range.
 
@@ -224,28 +262,33 @@ def build_font(glyphs, packer):
 
     indices, shared = [], 0
     for name, lo, hi in COVERAGE:
-        span = narrow(glyphs, lo, hi)
-        if span is None:
-            continue
-        first, last = span
-        entries = []
-        for cp in range(first, last + 1):
-            g = glyphs.get(cp)
-            if g is None and cp in ALIASES:
-                g = glyphs.get(ALIASES[cp])
-            if g is None:
-                entries.append(0)
-                continue
-            key = g.key()
-            slot = slot_of.get(key)
-            if slot is None:
-                slot = len(order)
-                slot_of[key] = slot
-                order.append(g)
-            else:
-                shared += 1
-            entries.append(slot + 1)
-        indices.append((name, first, last, entries))
+        if (lo, hi) == (CJK_FIRST, CJK_LAST):
+            spans = [(a, b) for a, b in cjk_runs(glyphs)]
+        elif (lo, hi) == (FULLWIDTH_FIRST, FULLWIDTH_LAST):
+            spans = [(a, b) for a, b in cjk_runs(glyphs, lo, hi)]
+        else:
+            span = narrow(glyphs, lo, hi)
+            spans = [span] if span else []
+        for first, last in spans:
+            entries = []
+            for cp in range(first, last + 1):
+                g = glyphs.get(cp)
+                if g is None and cp in ALIASES:
+                    g = glyphs.get(ALIASES[cp])
+                if g is None:
+                    entries.append(0)
+                    continue
+                key = g.key()
+                slot = slot_of.get(key)
+                if slot is None:
+                    slot = len(order)
+                    slot_of[key] = slot
+                    order.append(g)
+                else:
+                    shared += 1
+                entries.append(slot + 1)
+            tag = name if len(spans) == 1 else f"{name}_{first:04X}"
+            indices.append((tag, first, last, entries))
 
     table = [packer.add(g) for g in order]
     return table, indices, shared
@@ -300,7 +343,7 @@ def emit(blob, fonts):
             lines.append(
                 f"    {{0x{first:04X}, 0x{last:04X}, AwtrixIndex{name}{range_name}}},")
         lines += ["};", ""]
-        lines.append(f"constexpr uint8_t kAwtrixRangeCount{name} = {len(indices)};")
+        lines.append(f"constexpr uint16_t kAwtrixRangeCount{name} = {len(indices)};")
         lines.append(f"constexpr uint8_t kAwtrixYAdvance{name} = {y_advance};")
         lines.append("")
 
@@ -335,6 +378,8 @@ def sources():
         for filename in entry[1:3]:
             if filename and filename not in out:
                 out.append(filename)
+    if CJK_SOURCE not in out:
+        out.append(CJK_SOURCE)
     return out
 
 
@@ -398,6 +443,14 @@ def generate():
                     glyphs[cp] = g
                     filled += 1
         seated = seat_on_baseline(glyphs)
+        cjk_filled = 0
+        for cp, g in parse_bdf(os.path.join(FONT_DIR, CJK_SOURCE)).items():
+            # The SimSun cells sit in an 8-row em box with the text baseline
+            # one row above its bottom (BearingY 6). The panel baseline is row
+            # 6 of an 8-row panel, so a cell top moves two rows down to fill
+            # the panel exactly; trimming above keeps every glyph aligned.
+            glyphs[cp] = Glyph(g.rows, g.advance, g.top - 2)
+            cjk_filled += 1
         missing = [cp for cp in range(DENSE_FIRST, DENSE_LAST + 1) if cp not in glyphs]
         if missing:
             raise SystemExit(
@@ -406,7 +459,7 @@ def generate():
         y_advance = max(g.height for g in glyphs.values()) + 1
         table, indices, shared = build_font(glyphs, packer)
         fonts.append((name, table, indices, y_advance))
-        stats.append((name, len(table), shared, filled, seated))
+        stats.append((name, len(table), shared, filled, seated, cjk_filled))
     return emit(packer.blob, fonts), (stats, len(packer.blob))
 
 
@@ -429,8 +482,9 @@ def main():
             fh.write(text)
 
     verb = "in sync" if args.check else "wrote"
-    detail = "  ".join(f"{n}: {g} glyphs, {s} shared, {f} filled in, {b} reseated"
-                       for n, g, s, f, b in stats)
+    detail = "  ".join(
+        f"{n}: {g} glyphs, {s} shared, {f} filled in, {b} reseated, {c} cjk"
+        for n, g, s, f, b, c in stats)
     print(f"font {verb}: {detail}, {blob} bitmap bytes")
     return 0
 

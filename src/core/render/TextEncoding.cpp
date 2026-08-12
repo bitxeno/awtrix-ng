@@ -89,7 +89,7 @@ std::string fromStreamBytes(const std::string& in) {
 
 const FontGlyph* glyphFor(const GfxFont& font, uint32_t cp) {
   if (cp >= font.first && cp <= font.last) return &font.glyphs[cp - font.first];
-  for (uint8_t r = 0; r < font.rangeCount; ++r) {
+  for (uint16_t r = 0; r < font.rangeCount; ++r) {
     const FontRange& range = font.ranges[r];
     if (cp < range.first || cp > range.last) continue;
     const uint16_t slot = range.index[cp - range.first];

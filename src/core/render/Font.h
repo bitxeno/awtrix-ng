@@ -34,7 +34,7 @@ struct GfxFont {
   uint16_t last;
   uint8_t yAdvance;
   const FontRange* ranges = nullptr;
-  uint8_t rangeCount = 0;
+  uint16_t rangeCount = 0;
 };
 
 }
