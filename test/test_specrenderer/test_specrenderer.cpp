@@ -66,6 +66,17 @@ static void test_rainbow_per_glyph() {
   TEST_ASSERT_NOT_EQUAL_HEX32(a, c.getPixel(17, 6));
 }
 
+static void test_rainbow_is_static() {
+  AppSpec s;
+  s.text = "AB";
+  s.rainbow = true;
+  Canvas early(32, 8), late(32, 8);
+  { auto r = rc(); r.nowMs = 0; render::renderSpec(early, s, kTwoFont, r); }
+  { auto r = rc(); r.nowMs = 5000; render::renderSpec(late, s, kTwoFont, r); }
+  TEST_ASSERT_EQUAL_HEX32(early.getPixel(13, 6), late.getPixel(13, 6));
+  TEST_ASSERT_EQUAL_HEX32(early.getPixel(17, 6), late.getPixel(17, 6));
+}
+
 static void test_progress_bar() {
   AppSpec s;
   s.extrasMut().progress = 50;
@@ -436,6 +447,7 @@ int main(int, char**) {
   RUN_TEST(test_line_chart);
   RUN_TEST(test_centered_text);
   RUN_TEST(test_rainbow_per_glyph);
+  RUN_TEST(test_rainbow_is_static);
   RUN_TEST(test_progress_bar);
   RUN_TEST(test_draw_op_overlays);
   RUN_TEST(test_bar_chart);

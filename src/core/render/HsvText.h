@@ -11,7 +11,7 @@ namespace awtrix {
 namespace render {
 
 int drawHsvText(Canvas& c, const GfxFont& font, int x, int baselineY, const std::string& s,
-                int64_t nowMs);
+                int64_t nowMs, bool animate = true);
 
 }
 }

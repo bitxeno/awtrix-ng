@@ -8,12 +8,13 @@ namespace awtrix {
 namespace render {
 
 int drawHsvText(Canvas& c, const GfxFont& font, int x, int baselineY, const std::string& s,
-                int64_t nowMs) {
-  // Rainbow spread over the string: the glyphs share one full hue turn between them, and the whole
-  // thing rotates once every 256 * 20 ms.
+                int64_t nowMs, bool animate) {
+  // Rainbow spread over the string: the glyphs share one full hue turn between them. When animate
+  // is set the whole thing rotates once every 256 * 20 ms; static rainbow pins each glyph to one
+  // hue for the life of the run.
   const int len = static_cast<int>(text::glyphCount(font, s));
   if (!len) return 0;
-  const int base = static_cast<int>((nowMs / 20) % 256);
+  const int base = animate ? static_cast<int>((nowMs / 20) % 256) : 0;
 
   text::GlyphIter it(font, s);
   const FontGlyph* g = nullptr;

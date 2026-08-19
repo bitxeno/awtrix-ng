@@ -126,11 +126,11 @@ void renderText(Canvas& c, const AppSpec& s, const GfxFont& font, uint32_t color
   }
   x += static_cast<float>(s.textOffsetX);
 
-  // Per-glyph rainbow: one hue per character, the whole spread rotating over time - the AWTRIX 3
-  // style. Distinct from the palette ramp, which paints a single glyph with several colors.
+  // Per-glyph rainbow: one hue per character, pinned to that character - the AWTRIX 3 style.
+  // Distinct from the palette ramp, which paints a single glyph with several colors.
   if (s.rainbow) {
     if (hasFragments) return;
-    drawHsvText(c, font, static_cast<int>(std::floor(x)), kBaseline, textStr, r.nowMs);
+    drawHsvText(c, font, static_cast<int>(std::floor(x)), kBaseline, textStr, r.nowMs, false);
     return;
   }
 

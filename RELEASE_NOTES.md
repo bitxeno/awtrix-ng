@@ -1,6 +1,6 @@
 **Added**
 
-- **`rainbow` in notifications.** Set `"rainbow": true` and the text is painted one solid hue per character, with the whole spread of hues rotating over time - the AWTRIX 3 way. `{"text":"PARTY","rainbow":true}` works over HTTP, MQTT and in a script's `notify()`. This is distinct from the palette ramp (`"palette":"Rainbow"` + `"textColor":"palette"`), which tints a single glyph with several colours; `rainbow` keeps each character a single colour.
+- **`rainbow` in notifications.** Set `"rainbow": true` and the text is painted one solid hue per character - a static rainbow that never shifts, the AWTRIX 3 way. `{"text":"PARTY","rainbow":true}` works over HTTP, MQTT and in a script's `notify()`. This is distinct from the palette ramp (`"palette":"Rainbow"` + `"textColor":"palette"`), which tints a single glyph with several colours and stays animated; `rainbow` keeps each character a single, fixed colour.
 - **CJK font support.** The panel font now covers the 3500 level-1 standard Chinese characters, so `text` in Chinese renders natively instead of as blank rows.
 
 **Fixed**
