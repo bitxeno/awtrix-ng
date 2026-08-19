@@ -47,6 +47,25 @@ static void test_centered_text() {
   TEST_ASSERT_EQUAL_HEX32(0xFF0000u, c.getPixel(14, 6));
 }
 
+// Two-glyph font so a rainbow run can prove the AWTRIX 3 behaviour: one solid hue per character,
+// not a ramp that tints a single glyph with several colours.
+static const FontGlyph kTwoGlyphs[] = {{0, 3, 3, 4, 0, 0}, {2, 1, 3, 8, 0, 0}};
+static const uint8_t kTwoBitmap[] = {0xFF, 0x80, 0xE0};
+static const GfxFont kTwoFont = {kTwoBitmap, kTwoGlyphs, 'A', 'B', 8};
+
+static void test_rainbow_per_glyph() {
+  AppSpec s;
+  s.text = "AB";
+  s.rainbow = true;
+  Canvas c(32, 8);
+  render::renderSpec(c, s, kTwoFont, rc());
+  const uint32_t a = c.getPixel(13, 6);
+  TEST_ASSERT_TRUE(a != 0);
+  TEST_ASSERT_EQUAL_HEX32(a, c.getPixel(14, 6));
+  TEST_ASSERT_EQUAL_HEX32(a, c.getPixel(15, 6));
+  TEST_ASSERT_NOT_EQUAL_HEX32(a, c.getPixel(17, 6));
+}
+
 static void test_progress_bar() {
   AppSpec s;
   s.extrasMut().progress = 50;
@@ -416,6 +435,7 @@ int main(int, char**) {
   RUN_TEST(test_chart_paints_from_the_palette);
   RUN_TEST(test_line_chart);
   RUN_TEST(test_centered_text);
+  RUN_TEST(test_rainbow_per_glyph);
   RUN_TEST(test_progress_bar);
   RUN_TEST(test_draw_op_overlays);
   RUN_TEST(test_bar_chart);

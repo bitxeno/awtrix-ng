@@ -77,6 +77,7 @@ struct AppSpec {
   uint32_t textColor = 0xFFFFFFu;
   int textBlinkMs = 0;
   int textFadeMs = 0;
+  bool rainbow = false;
 
   bool hasBackgroundColor = false;
   uint32_t backgroundColor = 0u;

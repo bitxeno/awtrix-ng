@@ -218,6 +218,15 @@ static void test_notification_fields() {
   TEST_ASSERT_EQUAL_STRING("5", s.sound.c_str());
 }
 
+static void test_rainbow_flag() {
+  AppSpec s = parseApp("{\"rainbow\":true}");
+  TEST_ASSERT_TRUE(s.rainbow);
+  AppSpec t = parseApp("{\"rainbow\":false}");
+  TEST_ASSERT_FALSE(t.rainbow);
+  AppSpec u = parseApp("{}");
+  TEST_ASSERT_FALSE(u.rainbow);
+}
+
 static void test_text_case_words() {
   AppSpec s;
   TEST_ASSERT_TRUE(payload::parse("{\"textCase\":\"upper\"}", false, s));
@@ -633,6 +642,7 @@ int main(int, char**) {
   RUN_TEST(test_bad_color_is_rejected);
   RUN_TEST(test_good_color_still_parses);
   RUN_TEST(test_notification_fields);
+  RUN_TEST(test_rainbow_flag);
   RUN_TEST(test_text_case_words);
   RUN_TEST(test_icon_mode_words);
   RUN_TEST(test_lifetime_expiry_words);

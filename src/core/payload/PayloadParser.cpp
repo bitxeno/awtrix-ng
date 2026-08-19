@@ -25,7 +25,7 @@ const char* const kLifetimeExpiryNames[] = {"remove", "mark"};
 // notification-only keys below are refused on a plain app.
 const char* const kAppKeys[] = {
     "text", "textCase", "font", "textInFront", "textCenter", "textColor",
-    "textBlinkMs", "textFadeMs", "textOffsetX",
+    "textBlinkMs", "textFadeMs", "rainbow", "textOffsetX",
     "backgroundColor", "icon", "iconMode", "iconOffsetX",
     "durationMs", "scroll", "repeat", "lifetimeMs", "lifetimeExpiry",
     "palette", "paletteBlend", "paletteSpan", "paletteSpeed",
@@ -419,6 +419,7 @@ Take takeTextMember(const std::string& k, api::JsonReader r, AppSpec& s, Dispatc
   if (k == "textCenter") { takeBool(r, s.textCenter); return Take::Ok; }
   if (k == "textBlinkMs") { takeNum(r, s.textBlinkMs); return Take::Ok; }
   if (k == "textFadeMs") { takeNum(r, s.textFadeMs); return Take::Ok; }
+  if (k == "rainbow") { takeBool(r, s.rainbow); return Take::Ok; }
   if (k == "textOffsetX") { takeNum(r, s.textOffsetX); return Take::Ok; }
   return Take::NotMine;
 }
